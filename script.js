@@ -841,5 +841,18 @@
   renderMissions();
   renderAchievements();
   renderLeaderboard();
+  
+  // PWA SERVICE WORKER
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function() {
+      navigator.serviceWorker.register("./sw.js")
+        .then(function() {
+          console.log("Mini Racing app is ready!");
+        })
+        .catch(function(error) {
+          console.error("Service Worker error:", error);
+        });
+    });
+  }
 
 })();
