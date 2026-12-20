@@ -2,134 +2,292 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MINI CAR RACING | Created by 425</title>
-  <link rel="stylesheet" href="style.css">
-
-  <!-- PWA APP SETTINGS -->
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#080b16">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Mini Racing">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="apple-touch-icon" href="icon.svg">
-
-  <script src="script.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MINI CAR RACING 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d15;color:white;font-family:Arial,sans-serif;overflow:hidden}
+button{border:0;color:white;font-weight:bold;cursor:pointer}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#menu{position:fixed;inset:0;z-index:5;background:linear-gradient(#07101dcc,#101b2add);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+h1{font-size:38px;margin:0 0 8px;color:#36d9ff;text-shadow:0 0 20px #00bfff}
+.sub{color:#a9c0d5;margin-bottom:30px}
+.mainbtn{background:linear-gradient(90deg,#087dff,#00c8d9);padding:16px 45px;border-radius:14px;font-size:19px;margin:8px}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}
+.stat{position:absolute;top:15px;background:#07111dcc;padding:10px 15px;border:1px solid #ffffff33;border-radius:12px;font-weight:bold}
+#speed{left:12px}
+#coins{right:12px}
+#distance{left:50%;transform:translateX(-50%)}
+.hudbtn{pointer-events:auto;position:absolute;top:75px;right:12px;padding:11px 15px;border-radius:10px;background:#087dff}
+#controls{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:auto}
+.sidecontrols{display:flex;gap:12px}
+.control{width:65px;height:65px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff88;font-size:23px;touch-action:none}
+.pedals{display:flex;gap:10px;align-items:end}
+.pedal{width:65px;height:85px;border-radius:15px;background:#087dffbb;font-size:14px}
+#pauseScreen{display:none;position:fixed;inset:0;background:#000b;z-index:6;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+#pauseScreen button{padding:14px 30px;border-radius:10px;background:#087dff;font-size:16px}
+#message{position:absolute;top:115px;left:50%;transform:translateX(-50%);color:#fff;font-weight:bold;text-shadow:0 2px 5px #000}
+@media(max-width:500px){h1{font-size:30px}.control{width:58px;height:58px}.pedal{width:58px;height:76px}}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">🏁 MINI CAR RACING</div>
-    <div class="creator">CREATED BY 425</div>
-  </header>
+<div id="game"></div>
 
-  <main>
-    <section id="menuScreen" class="screen active">
-      <div class="hero">
-        <div class="eyebrow">WELCOME TO THE STREET</div>
-        <h1>MINI CAR<br><span>RACING</span></h1>
-        <p class="subtitle">Drive fast. Collect coins. Become a legend.</p>
-        <div class="stats">
-          <div><small>COINS</small><strong id="menuCoins">0</strong></div>
-          <div><small>BEST SCORE</small><strong id="menuBest">0</strong></div>
-          <div><small>LEVEL</small><strong id="menuLevel">1</strong></div>
-        </div>
-        <button id="playBtn" class="primary">▶ START RACE</button>
-        <div class="menu-grid">
-          <button id="shopBtn">🛒 CAR SHOP</button>
-          <button id="garageBtn">🚗 GARAGE</button>
-          <button id="dailyBtn">🎁 DAILY REWARD</button>
-          <button id="missionsBtn">🎯 MISSIONS</button>
-          <button id="achievementsBtn">🏆 ACHIEVEMENTS</button>
-          <button id="leaderboardBtn">🥇 LEADERBOARD</button>
-        </div>
-        <button id="musicBtn" class="music">🔊 MUSIC: ON</button>
-      </div>
-    </section>
+<div id="menu">
+<h1>MINI CAR RACING 2.0</h1>
+<div class="sub">NEXT GENERATION DRIVING SIMULATOR</div>
+<p>3D Graphics • Cockpit Camera • Nitro</p>
+<button class="mainbtn" id="start">START RACING</button>
+<p style="color:#9bb1c5">Created by 425</p>
+</div>
 
-    <section id="gameScreen" class="screen">
-      <div class="game-top">
-        <div class="hud"><small>SCORE</small><strong id="score">0</strong></div>
-        <div class="hud"><small>COINS</small><strong id="coins">0</strong></div>
-        <div class="hud"><small>LEVEL</small><strong id="gameLevel">1</strong></div>
-        <button id="pauseBtn" class="small-btn">Ⅱ</button>
-      </div>
-      <div class="canvas-wrap">
-        <canvas id="game"></canvas>
-        <div id="pauseOverlay" class="overlay hidden">
-          <h2>PAUSED</h2>
-          <button id="resumeBtn" class="primary">▶ RESUME</button>
-          <button id="pauseMenuBtn">MAIN MENU</button>
-        </div>
-      </div>
-      <div class="game-controls">
-        <button id="left" class="control">◀</button>
-        <button id="nitroBtn" class="nitro">⚡ NITRO</button>
-        <button id="right" class="control">▶</button>
-      </div>
-      <div class="nitro-track"><div id="nitroBar"></div></div>
-      <p class="hint">Avoid traffic • Collect coins • Use nitro</p>
-    </section>
+<div id="hud">
+<div class="stat" id="speed">0 KM/H</div>
+<div class="stat" id="coins">🪙 0</div>
+<div class="stat" id="distance">0 M</div>
+<button class="hudbtn" id="camera">REAR CAMERA</button>
+<div id="message"></div>
+<div id="controls">
+<div class="sidecontrols">
+<button class="control" id="left">◀</button>
+<button class="control" id="right">▶</button>
+</div>
+<div class="pedals">
+<button class="pedal" id="brake">BRAKE</button>
+<button class="pedal" id="nitro">NITRO</button>
+<button class="pedal" id="gas">GAS</button>
+</div>
+</div>
+</div>
 
-    <section id="shopScreen" class="screen panel-screen">
-      <h2>🛒 CAR SHOP</h2>
-      <p class="muted">Unlock new cars with your coins.</p>
-      <div id="shopItems" class="car-grid"></div>
-      <button id="backShop" class="back">← BACK</button>
-    </section>
+<div id="pauseScreen">
+<h1>PAUSED</h1>
+<button id="resume">RESUME</button>
+<button id="restart">RESTART</button>
+<button id="home">MAIN MENU</button>
+</div>
 
-    <section id="garageScreen" class="screen panel-screen">
-      <h2>🚗 YOUR GARAGE</h2>
-      <p class="muted">Choose your racing car.</p>
-      <div id="garageItems" class="car-grid"></div>
-      <button id="backGarage" class="back">← BACK</button>
-    </section>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-    <section id="dailyScreen" class="screen panel-screen">
-      <h2>🎁 DAILY REWARD</h2>
-      <div class="reward-card">
-        <div class="big-icon">🎁</div>
-        <h3 id="dailyTitle">Your daily gift</h3>
-        <p id="dailyDescription">Come back every day for a reward.</p>
-        <button id="claimDailyBtn" class="primary">CLAIM REWARD</button>
-      </div>
-      <button class="back" data-menu>← BACK</button>
-    </section>
+const root=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
+scene.fog=new THREE.Fog(0x87ceeb,45,180);
 
-    <section id="missionsScreen" class="screen panel-screen">
-      <h2>🎯 MISSIONS</h2>
-      <p class="muted">Complete missions to earn rewards.</p>
-      <div id="missionList" class="item-list"></div>
-      <button class="back" data-menu>← BACK</button>
-    </section>
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+root.appendChild(renderer.domElement);
 
-    <section id="achievementsScreen" class="screen panel-screen">
-      <h2>🏆 ACHIEVEMENTS</h2>
-      <div id="achievementList" class="item-list"></div>
-      <button class="back" data-menu>← BACK</button>
-    </section>
+scene.add(new THREE.HemisphereLight(0xffffff,0x536b42,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.5);
+sun.position.set(-20,35,20);
+sun.castShadow=true;
+scene.add(sun);
 
-    <section id="leaderboardScreen" class="screen panel-screen">
-      <h2>🥇 LEADERBOARD</h2>
-      <p class="muted">Your best local records.</p>
-      <div id="leaderboardList" class="item-list"></div>
-      <button class="back" data-menu>← BACK</button>
-    </section>
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const roadMat=mat(0x30343a);
+const grassMat=mat(0x397b35);
+const whiteMat=mat(0xffffff);
+const darkMat=mat(0x111820);
+const yellowMat=mat(0xffd52a);
 
-    <section id="gameOver" class="screen panel-screen">
-      <div class="gameover-card">
-        <div class="big-icon">💥</div>
-        <h2>RACE OVER</h2>
-        <p>YOUR SCORE</p>
-        <div id="finalScore" class="final-score">0</div>
-        <p>COINS EARNED: <strong id="finalCoins">0</strong></p>
-        <p id="xpEarned" class="muted">+0 XP</p>
-        <button id="retryBtn" class="primary">↻ PLAY AGAIN</button>
-        <button id="menuBtn" class="back">MAIN MENU</button>
-      </div>
-    </section>
-  </main>
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,500),grassMat);
+ground.rotation.x=-Math.PI/2;
+ground.position.z=-150;
+ground.receiveShadow=true;
+scene.add(ground);
 
-  <footer>MINI CAR RACING • CREATED BY 425</footer>
+const road=new THREE.Mesh(new THREE.PlaneGeometry(13,500),roadMat);
+road.rotation.x=-Math.PI/2;
+road.position.set(0,.02,-150);
+road.receiveShadow=true;
+scene.add(road);
+
+for(let x of [-6.7,6.7]){
+const line=new THREE.Mesh(new THREE.BoxGeometry(.18,.04,500),whiteMat);
+line.position.set(x,.05,-150);
+scene.add(line);
+}
+const dashes=[];
+for(let z=20;z>-400;z-=12){
+const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.035,5),yellowMat);
+dash.position.set(0,.06,z);
+scene.add(dash);dashes.push(dash);
+}
+
+function makeCar(color=0xff2020){
+const car=new THREE.Group();
+const body=new THREE.Mesh(new THREE.BoxGeometry(2, .65, 4),mat(color,.35));
+body.position.y=.85;body.castShadow=true;car.add(body);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.75,1.8),mat(0x182b3d,.2));
+cabin.position.set(0,1.48,-.25);car.add(cabin);
+const glass=new THREE.Mesh(new THREE.BoxGeometry(1.42,.48,.08),mat(0x80d9ff,.2));
+glass.position.set(0,1.5,.68);car.add(glass);
+for(const x of [-1,1])for(const z of [-1.25,1.25]){
+const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,20),darkMat);
+wheel.rotation.z=Math.PI/2;wheel.position.set(x, .48,z);car.add(wheel);
+}
+for(const x of [-.65,.65]){
+const light=new THREE.Mesh(new THREE.BoxGeometry(.35,.2,.08),mat(0xffffff));
+light.position.set(x,.95,2.04);car.add(light);
+}
+return car;
+}
+
+const player=makeCar(0x087dff);
+player.position.set(0,0,5);
+scene.add(player);
+
+const traffic=[];
+for(let i=0;i<9;i++){
+const c=makeCar([0xff3030,0xffcc22,0xeeeeee,0x222222][i%4]);
+c.scale.setScalar(.9);
+c.position.set([-4,-1.3,1.3,4][i%4],0,-35-i*38);
+scene.add(c);traffic.push(c);
+}
+
+const trees=[];
+for(let i=0;i<45;i++){
+for(const side of [-1,1]){
+const tree=new THREE.Group();
+const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2,8),mat(0x704321));
+trunk.position.y=1;tree.add(trunk);
+const leaves=new THREE.Mesh(new THREE.ConeGeometry(1.3,3,8),mat(0x176b32));
+leaves.position.y=3;tree.add(leaves);
+tree.position.set(side*(11+Math.random()*12),0,-i*12);
+scene.add(tree);trees.push(tree);
+}
+}
+
+const coinObjects=[];
+for(let i=0;i<12;i++){
+const coin=new THREE.Mesh(new THREE.TorusGeometry(.55,.16,10,24),yellowMat);
+coin.position.set([-4,-2,2,4][i%4],1.4,-25-i*30);
+scene.add(coin);coinObjects.push(coin);
+}
+
+let running=false,paused=false,cockpit=false;
+let speed=0,steer=0,distance=0,coins=Number(localStorage.getItem('mcr_coins')||0);
+let gas=false,brake=false,nitro=false,left=false,right=false;
+let last=performance.now();
+
+function setCamera(){
+if(cockpit){
+camera.position.set(player.position.x,1.8,player.position.z-.1);
+camera.lookAt(player.position.x,1.5,-15);
+}else{
+camera.position.set(player.position.x,5.5,player.position.z+10);
+camera.lookAt(player.position.x,1,-12);
+}
+}
+function start(){
+document.getElementById('menu').style.display='none';
+document.getElementById('hud').style.display='block';
+running=true;paused=false;speed=0;distance=0;
+document.getElementById('pauseScreen').style.display='none';
+last=performance.now();
+}
+document.getElementById('start').onclick=start;
+document.getElementById('camera').onclick=()=>{
+cockpit=!cockpit;
+document.getElementById('camera').textContent=cockpit?'COCKPIT CAMERA':'REAR CAMERA';
+};
+document.getElementById('resume').onclick=()=>{
+paused=false;running=true;
+document.getElementById('pauseScreen').style.display='none';
+};
+document.getElementById('restart').onclick=start;
+document.getElementById('home').onclick=()=>{
+running=false;paused=false;
+document.getElementById('pauseScreen').style.display='none';
+document.getElementById('hud').style.display='none';
+document.getElementById('menu').style.display='flex';
+};
+
+function hold(id,setter){
+const el=document.getElementById(id);
+el.addEventListener('pointerdown',e=>{e.preventDefault();setter(true)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>setter(false)));
+}
+hold('gas',v=>gas=v);
+hold('brake',v=>brake=v);
+hold('nitro',v=>nitro=v);
+hold('left',v=>left=v);
+hold('right',v=>right=v);
+
+window.addEventListener('keydown',e=>{
+if(e.key==='ArrowLeft'||e.key==='a')left=true;
+if(e.key==='ArrowRight'||e.key==='d')right=true;
+if(e.key==='ArrowUp'||e.key==='w')gas=true;
+if(e.key==='ArrowDown'||e.key==='s')brake=true;
+if(e.key==='Shift')nitro=true;
+if(e.key==='Escape'&&running){
+paused=true;running=false;
+document.getElementById('pauseScreen').style.display='flex';
+}
+});
+window.addEventListener('keyup',e=>{
+if(e.key==='ArrowLeft'||e.key==='a')left=false;
+if(e.key==='ArrowRight'||e.key==='d')right=false;
+if(e.key==='ArrowUp'||e.key==='w')gas=false;
+if(e.key==='ArrowDown'||e.key==='s')brake=false;
+if(e.key==='Shift')nitro=false;
+});
+
+function animate(now){
+requestAnimationFrame(animate);
+const dt=Math.min((now-last)/1000,.04);last=now;
+if(running&&!paused){
+if(gas)speed=Math.min(speed+(nitro?65:35)*dt, nitro?220:160);
+else speed=Math.max(0,speed-15*dt);
+if(brake)speed=Math.max(0,speed-90*dt);
+const steerInput=(right?1:0)-(left?1:0);
+steer+=(steerInput-steer)*Math.min(1,dt*5);
+player.position.x+=steer*speed*.018*dt;
+player.position.x=THREE.MathUtils.clamp(player.position.x,-5,5);
+player.rotation.z=-steer*.13;
+const movement=speed*dt*.22;
+distance+=movement*10;
+for(const d of dashes){d.position.z+=movement;if(d.position.z>15)d.position.z-=420;}
+for(const t of trees){t.position.z+=movement;if(t.position.z>20)t.position.z-=540;}
+for(const c of traffic){
+c.position.z+=movement;
+if(c.position.z>15){c.position.z=-350-Math.random()*100;c.position.x=[-4,-1.3,1.3,4][Math.floor(Math.random()*4)];}
+if(Math.abs(c.position.z-player.position.z)<2.8&&Math.abs(c.position.x-player.position.x)<1.8){
+speed=Math.max(0,speed-70*dt);
+document.getElementById('message').textContent='WATCH OUT!';
+}else document.getElementById('message').textContent='';
+}
+for(const coin of coinObjects){
+coin.rotation.y+=dt*2;
+coin.position.z+=movement;
+if(coin.position.z>12){coin.position.z=-300-Math.random()*100;coin.position.x=[-4,-2,2,4][Math.floor(Math.random()*4)];}
+if(Math.abs(coin.position.z-player.position.z)<2&&Math.abs(coin.position.x-player.position.x)<1.5){
+coins++;localStorage.setItem('mcr_coins',coins);
+coin.position.z=-300-Math.random()*100;
+}
+}
+}
+setCamera();
+document.getElementById('speed').textContent=Math.round(speed)+' KM/H';
+document.getElementById('coins').textContent='🪙 '+coins;
+document.getElementById('distance').textContent=Math.floor(distance)+' M';
+renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+
+window.addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
 </body>
 </html>
