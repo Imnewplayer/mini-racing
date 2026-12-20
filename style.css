@@ -1,0 +1,108 @@
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #080d18;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.screen {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 20px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+h1 {
+  font-size: 38px;
+  color: #00e5ff;
+  text-shadow: 0 0 18px #00e5ff;
+  margin-bottom: 25px;
+}
+
+h2 {
+  font-size: 32px;
+  color: #00e5ff;
+}
+
+button {
+  border: 2px solid #00e5ff;
+  background: #101d32;
+  color: white;
+  padding: 14px 35px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  min-width: 150px;
+}
+
+button:active {
+  background: #00bcd4;
+  transform: scale(0.96);
+}
+
+#game {
+  display: block;
+  width: min(100%, 400px);
+  height: auto;
+  border: 3px solid #00e5ff;
+  border-radius: 12px;
+  background: #222;
+  box-shadow: 0 0 20px #00e5ff55;
+}
+
+.controls {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: min(100%, 400px);
+  gap: 25px;
+}
+
+.controls button {
+  flex: 1;
+  font-size: 28px;
+  min-width: 0;
+  padding: 18px;
+  touch-action: none;
+}
+
+#shopItems,
+#garageItems {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 350px);
+}
+
+#shopItems button,
+#garageItems button {
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 30px;
+  }
+
+  button {
+    padding: 12px 25px;
+  }
+}
