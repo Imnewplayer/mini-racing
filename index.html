@@ -4,63 +4,123 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#070b16">
-  <title>Mini Car Racing </title>
-<p class="creator">Created by 425</p>
+  <title>MINI CAR RACING | Created by 425</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
+  <header class="topbar">
+    <div class="brand">🏁 MINI CAR RACING</div>
+    <div class="creator">CREATED BY 425</div>
+  </header>
+
   <main>
-    <section id="menuScreen" class="screen">
-      <div class="logo">MINI <span>RACING</span></div>
-      <p class="subtitle">3D STREET RACING</p>
-      <div class="menu-car">🏎️</div>
-      <div class="menu-stats">
-        <span>🪙 <b id="menuCoins">0</b></span>
-        <span>🏆 BEST <b id="menuBest">0</b></span>
+    <section id="menuScreen" class="screen active">
+      <div class="hero">
+        <div class="eyebrow">WELCOME TO THE STREET</div>
+        <h1>MINI CAR<br><span>RACING</span></h1>
+        <p class="subtitle">Drive fast. Collect coins. Become a legend.</p>
+        <div class="stats">
+          <div><small>COINS</small><strong id="menuCoins">0</strong></div>
+          <div><small>BEST SCORE</small><strong id="menuBest">0</strong></div>
+          <div><small>LEVEL</small><strong id="menuLevel">1</strong></div>
+        </div>
+        <button id="playBtn" class="primary">▶ START RACE</button>
+        <div class="menu-grid">
+          <button id="shopBtn">🛒 CAR SHOP</button>
+          <button id="garageBtn">🚗 GARAGE</button>
+          <button id="dailyBtn">🎁 DAILY REWARD</button>
+          <button id="missionsBtn">🎯 MISSIONS</button>
+          <button id="achievementsBtn">🏆 ACHIEVEMENTS</button>
+          <button id="leaderboardBtn">🥇 LEADERBOARD</button>
+        </div>
+        <button id="musicBtn" class="music">🔊 MUSIC: ON</button>
       </div>
-      <button id="playBtn" class="primary">START RACE</button>
-      <button id="shopBtn">🛒 CAR SHOP</button>
-      <button id="garageBtn">🚘 GARAGE</button>
-      <button id="musicBtn">🎵 MUSIC: ON</button>
-      <p class="small">Use the buttons to steer your car</p>
     </section>
 
-    <section id="gameScreen" class="screen hidden">
+    <section id="gameScreen" class="screen">
       <div class="game-top">
-        <div>🏆 <span id="score">0</span></div>
-        <div>🪙 <span id="coins">0</span></div>
+        <div class="hud"><small>SCORE</small><strong id="score">0</strong></div>
+        <div class="hud"><small>COINS</small><strong id="coins">0</strong></div>
+        <div class="hud"><small>LEVEL</small><strong id="gameLevel">1</strong></div>
         <button id="pauseBtn" class="small-btn">Ⅱ</button>
       </div>
-      <canvas id="game" width="420" height="720"></canvas>
-      <div class="controls">
-        <button id="left" aria-label="Move left">◀</button>
-        <button id="right" aria-label="Move right">▶</button>
+      <div class="canvas-wrap">
+        <canvas id="game"></canvas>
+        <div id="pauseOverlay" class="overlay hidden">
+          <h2>PAUSED</h2>
+          <button id="resumeBtn" class="primary">▶ RESUME</button>
+          <button id="pauseMenuBtn">MAIN MENU</button>
+        </div>
+      </div>
+      <div class="game-controls">
+        <button id="left" class="control">◀</button>
+        <button id="nitroBtn" class="nitro">⚡ NITRO</button>
+        <button id="right" class="control">▶</button>
+      </div>
+      <div class="nitro-track"><div id="nitroBar"></div></div>
+      <p class="hint">Avoid traffic • Collect coins • Use nitro</p>
+    </section>
+
+    <section id="shopScreen" class="screen panel-screen">
+      <h2>🛒 CAR SHOP</h2>
+      <p class="muted">Unlock new cars with your coins.</p>
+      <div id="shopItems" class="car-grid"></div>
+      <button id="backShop" class="back">← BACK</button>
+    </section>
+
+    <section id="garageScreen" class="screen panel-screen">
+      <h2>🚗 YOUR GARAGE</h2>
+      <p class="muted">Choose your racing car.</p>
+      <div id="garageItems" class="car-grid"></div>
+      <button id="backGarage" class="back">← BACK</button>
+    </section>
+
+    <section id="dailyScreen" class="screen panel-screen">
+      <h2>🎁 DAILY REWARD</h2>
+      <div class="reward-card">
+        <div class="big-icon">🎁</div>
+        <h3 id="dailyTitle">Your daily gift</h3>
+        <p id="dailyDescription">Come back every day for a reward.</p>
+        <button id="claimDailyBtn" class="primary">CLAIM REWARD</button>
+      </div>
+      <button class="back" data-menu>← BACK</button>
+    </section>
+
+    <section id="missionsScreen" class="screen panel-screen">
+      <h2>🎯 MISSIONS</h2>
+      <p class="muted">Complete missions to earn rewards.</p>
+      <div id="missionList" class="item-list"></div>
+      <button class="back" data-menu>← BACK</button>
+    </section>
+
+    <section id="achievementsScreen" class="screen panel-screen">
+      <h2>🏆 ACHIEVEMENTS</h2>
+      <div id="achievementList" class="item-list"></div>
+      <button class="back" data-menu>← BACK</button>
+    </section>
+
+    <section id="leaderboardScreen" class="screen panel-screen">
+      <h2>🥇 LEADERBOARD</h2>
+      <p class="muted">Your best local records.</p>
+      <div id="leaderboardList" class="item-list"></div>
+      <button class="back" data-menu>← BACK</button>
+    </section>
+
+    <section id="gameOver" class="screen panel-screen">
+      <div class="gameover-card">
+        <div class="big-icon">💥</div>
+        <h2>RACE OVER</h2>
+        <p>YOUR SCORE</p>
+        <div id="finalScore" class="final-score">0</div>
+        <p>COINS EARNED: <strong id="finalCoins">0</strong></p>
+        <p id="xpEarned" class="muted">+0 XP</p>
+        <button id="retryBtn" class="primary">↻ PLAY AGAIN</button>
+        <button id="menuBtn" class="back">MAIN MENU</button>
       </div>
     </section>
-
-    <section id="shopScreen" class="screen hidden">
-      <h1>CAR SHOP</h1>
-      <p class="balance">🪙 Coins: <b id="shopCoins">0</b></p>
-      <div id="shopItems" class="items"></div>
-      <button id="backShop">← BACK</button>
-    </section>
-
-    <section id="garageScreen" class="screen hidden">
-      <h1>YOUR GARAGE</h1>
-      <p class="balance">Choose your car</p>
-      <div id="garageItems" class="items"></div>
-      <button id="backGarage">← BACK</button>
-    </section>
-
-    <section id="gameOver" class="screen hidden">
-      <h1>RACE OVER</h1>
-      <div class="result">🏆 Score: <b id="finalScore">0</b></div>
-      <div class="result">🪙 Coins: <b id="finalCoins">0</b></div>
-      <button id="retryBtn" class="primary">RACE AGAIN</button>
-      <button id="menuBtn">MAIN MENU</button>
-    </section>
   </main>
+
+  <footer>MINI CAR RACING • CREATED BY 425</footer>
 </body>
 </html>
