@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Racing</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="menuScreen" class="screen">
+    <h1>🏎️ MINI RACING</h1>
+    <button id="playBtn">PLAY</button>
+    <button id="shopBtn">SHOP</button>
+    <button id="garageBtn">GARAGE</button>
+  </div>
+
+  <div id="gameScreen" class="screen hidden">
+    <canvas id="game" width="400" height="600"></canvas>
+
+    <div class="controls">
+      <button id="left">⬅️</button>
+      <button id="right">➡️</button>
+    </div>
+  </div>
+
+  <div id="shopScreen" class="screen hidden">
+    <h2>SHOP</h2>
+    <div id="shopItems"></div>
+    <button id="backShop">BACK</button>
+  </div>
+
+  <div id="garageScreen" class="screen hidden">
+    <h2>GARAGE</h2>
+    <div id="garageItems"></div>
+    <button id="backGarage">BACK</button>
+  </div>
+
+  <div id="gameOver" class="screen hidden">
+    <h2>GAME OVER</h2>
+    <button id="retryBtn">RETRY</button>
+    <button id="menuBtn">MENU</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
