@@ -193,3 +193,11 @@ h1 {
     font-size: 72px;
   }
 }
+.creator {
+  color: #00eaff;
+  font-size: 13px;
+  letter-spacing: 3px;
+  font-weight: bold;
+  text-transform: uppercase;
+  margin-top: 8px;
+}
