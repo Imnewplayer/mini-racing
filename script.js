@@ -2,734 +2,844 @@
 (() => {
   "use strict";
 
+  // MINI CAR RACING - CREATED BY 425
+
   const $ = id => document.getElementById(id);
-  const canvas = $("game");
-  const ctx = canvas.getContext("2d");
 
-  const W = canvas.width;
-  const H = canvas.height;
+  const defaultData = {
+    coins: 0,
+    best: 0,
+    xp: 0,
+    totalRaces: 0,
+    totalCoins: 0,
+    totalDistance: 0,
+    unlocked: [0],
+    selected: 0,
+    lastDaily: "",
+    dailyStreak: 0,
+    music: true,
+    records: []
+  };
 
-  const skins = [
-    { name: "Blue Neon", color: "#08cfff", price: 0 },
-    { name: "Red Fury", color: "#ff303d", price: 100 },
-    { name: "Golden Racer", color: "#ffc928", price: 250 },
-    { name: "Purple Storm", color: "#ad58ff", price: 500 },
-    { name: "Shadow Black", color: "#777e91", price: 1000 }
-  ];
-
-  function readNumber(key, fallback) {
-    const n = Number(localStorage.getItem(key));
-    return Number.isFinite(n) && n >= 0 ? n : fallback;
-  }
-
-  let coins = readNumber("mrCoins", 0);
-  let best = readNumber("mrBest", 0);
-
-  let unlocked;
+  let data;
   try {
-    unlocked = JSON.parse(localStorage.getItem("mrUnlocked") || "[0]");
-    if (!Array.isArray(unlocked)) unlocked = [0];
+    data = {
+      ...defaultData,
+      ...JSON.parse(localStorage.getItem("mr425Save") || "{}")
+    };
   } catch {
-    unlocked = [0];
+    data = { ...defaultData };
   }
-
-  unlocked = unlocked.filter(i =>
-    Number.isInteger(i) && i >= 0 && i < skins.length
-  );
-
-  if (!unlocked.includes(0)) unlocked.push(0);
-
-  let selected = readNumber("mrSelected", 0);
-  if (!unlocked.includes(selected)) selected = 0;
-
-  let running = false;
-  let paused = false;
-  let animationId = 0;
-  let lastTime = 0;
-  let score = 0;
-  let speed = 4;
-  let roadOffset = 0;
-  let enemyTimer = 0;
-  let coinTimer = 0;
-  let playerX = 210;
-  let enemies = [];
-  let pickups = [];
-  let leftPressed = false;
-  let rightPressed = false;
-
-  // ---------------- AUDIO ----------------
-
-  let audio = null;
-  let musicEnabled = true;
-  let musicTimer = null;
-  let musicStep = 0;
-
-  const melody = [
-    392, 440, 523, 440,
-    349, 392, 523, 587,
-    523, 440, 392, 330,
-    349, 392, 440, 523
-  ];
-
-  function getAudio() {
-    if (!audio) {
-      const AudioContextClass =
-        window.AudioContext || window.webkitAudioContext;
-
-      if (!AudioContextClass) return null;
-      audio = new AudioContextClass();
-    }
-
-    if (audio.state === "suspended") audio.resume();
-    return audio;
-  }
-
-  function tone(freq, duration = 0.12, type = "sine", volume = 0.05) {
-    const ac = getAudio();
-    if (!ac) return;
-
-    const oscillator = ac.createOscillator();
-    const gain = ac.createGain();
-
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(freq, ac.currentTime);
-
-    gain.gain.setValueAtTime(volume, ac.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      ac.currentTime + duration
-    );
-
-    oscillator.connect(gain);
-    gain.connect(ac.destination);
-
-    oscillator.start();
-    oscillator.stop(ac.currentTime + duration);
-  }
-
-  function startMusic() {
-    if (!musicEnabled || musicTimer) return;
-
-    getAudio();
-    if (!audio) return;
-
-    musicTimer = setInterval(() => {
-      if (!musicEnabled || paused || !running) return;
-
-      const note = melody[musicStep % melody.length];
-      tone(note, 0.2, "triangle", 0.025);
-      musicStep++;
-    }, 260);
-
-    $("musicBtn").textContent = "🎵 MUSIC: ON";
-  }
-
-  function stopMusic() {
-    if (musicTimer) clearInterval(musicTimer);
-    musicTimer = null;
-  }
-
-  function toggleMusic() {
-    musicEnabled = !musicEnabled;
-
-    if (musicEnabled) {
-      startMusic();
-    } else {
-      stopMusic();
-      $("musicBtn").textContent = "🔇 MUSIC: OFF";
-    }
-  }
-
-  function playCoinSound() {
-    tone(880, 0.09, "sine", 0.07);
-    setTimeout(() => tone(1175, 0.12, "sine", 0.06), 80);
-  }
-
-  function playCrashSound() {
-    tone(130, 0.35, "sawtooth", 0.09);
-    setTimeout(() => tone(75, 0.4, "square", 0.05), 100);
-  }
-
-  // ---------------- STORAGE ----------------
 
   function save() {
-    localStorage.setItem("mrCoins", coins);
-    localStorage.setItem("mrBest", best);
-    localStorage.setItem("mrUnlocked", JSON.stringify(unlocked));
-    localStorage.setItem("mrSelected", selected);
+    localStorage.setItem("mr425Save", JSON.stringify(data));
+    updateMenu();
   }
 
-  function updateMenuStats() {
-    $("menuCoins").textContent = coins;
-    $("menuBest").textContent = best;
-    $("shopCoins").textContent = coins;
-  }
-
-  // ---------------- SCREENS ----------------
-
-  const screens = [
-    $("menuScreen"),
-    $("gameScreen"),
-    $("shopScreen"),
-    $("garageScreen"),
-    $("gameOver")
+  const cars = [
+    { name: "Starter", icon: "🚙", color: "#00eaff", price: 0 },
+    { name: "Blaze", icon: "🏎️", color: "#ff405c", price: 250 },
+    { name: "Neon", icon: "🚘", color: "#b45cff", price: 500 },
+    { name: "Gold Rush", icon: "🏎️", color: "#ffc400", price: 800 },
+    { name: "Phantom", icon: "🚗", color: "#b9c5d8", price: 1200 },
+    { name: "Toxic", icon: "🏎️", color: "#6dff69", price: 1800 },
+    { name: "Ocean", icon: "🚘", color: "#238bff", price: 2500 },
+    { name: "Inferno", icon: "🏎️", color: "#ff7a22", price: 3500 },
+    { name: "Shadow", icon: "🚗", color: "#9b9baf", price: 5000 },
+    { name: "Legend", icon: "🏎️", color: "#ffdd62", price: 7500 }
   ];
 
-  function showScreen(target) {
-    screens.forEach(screen => screen.classList.add("hidden"));
-    target.classList.remove("hidden");
-    updateMenuStats();
+  const missions = [
+    {
+      id: "race3",
+      title: "Getting Started",
+      description: "Finish 3 races",
+      goal: 3,
+      reward: 100,
+      progress: () => data.totalRaces
+    },
+    {
+      id: "coins250",
+      title: "Coin Collector",
+      description: "Collect 250 coins in total",
+      goal: 250,
+      reward: 150,
+      progress: () => data.totalCoins
+    },
+    {
+      id: "score500",
+      title: "Speed Runner",
+      description: "Reach 500 score in one race",
+      goal: 500,
+      reward: 200,
+      progress: () => data.best
+    },
+    {
+      id: "race10",
+      title: "Racing Fan",
+      description: "Finish 10 races",
+      goal: 10,
+      reward: 300,
+      progress: () => data.totalRaces
+    },
+    {
+      id: "coins1000",
+      title: "Treasure Hunter",
+      description: "Collect 1000 coins in total",
+      goal: 1000,
+      reward: 500,
+      progress: () => data.totalCoins
+    }
+  ];
+
+  const achievements = [
+    {
+      id: "first",
+      title: "First Race",
+      description: "Finish your first race",
+      check: () => data.totalRaces >= 1
+    },
+    {
+      id: "five",
+      title: "Rookie Racer",
+      description: "Finish 5 races",
+      check: () => data.totalRaces >= 5
+    },
+    {
+      id: "rich",
+      title: "Coin Master",
+      description: "Collect 1000 coins total",
+      check: () => data.totalCoins >= 1000
+    },
+    {
+      id: "speed",
+      title: "Speed Legend",
+      description: "Reach 1000 best score",
+      check: () => data.best >= 1000
+    },
+    {
+      id: "collector",
+      title: "Car Collector",
+      description: "Unlock 5 cars",
+      check: () => data.unlocked.length >= 5
+    }
+  ];
+
+  let completedMissions = data.completedMissions || [];
+  let unlockedAchievements = data.unlockedAchievements || [];
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => {
+      s.classList.remove("active");
+    });
+    $(id).classList.add("active");
   }
 
-  // ---------------- SHOP ----------------
+  function level() {
+    return Math.floor(data.xp / 250) + 1;
+  }
+
+  function updateMenu() {
+    $("menuCoins").textContent = data.coins;
+    $("menuBest").textContent = data.best;
+    $("menuLevel").textContent = level();
+    if ($("gameLevel")) $("gameLevel").textContent = level();
+    if ($("shopCoins")) $("shopCoins").textContent = data.coins;
+  }
+
+  function checkAchievements() {
+    achievements.forEach(a => {
+      if (a.check() && !unlockedAchievements.includes(a.id)) {
+        unlockedAchievements.push(a.id);
+      }
+    });
+    data.unlockedAchievements = unlockedAchievements;
+    save();
+  }
 
   function renderShop() {
-    const area = $("shopItems");
-    area.innerHTML = "";
-    $("shopCoins").textContent = coins;
+    $("shopItems").innerHTML = cars.map((car, i) => {
+      const owned = data.unlocked.includes(i);
+      return `
+        <div class="car-card">
+          <div class="car-art" style="color:${car.color}">${car.icon}</div>
+          <h3>${car.name}</h3>
+          <p>${owned ? "UNLOCKED" : "Price: " + car.price + " coins"}</p>
+          <button data-buy="${i}" ${owned || data.coins < car.price ? "disabled" : ""}>
+            ${owned ? "OWNED ✓" : "BUY"}
+          </button>
+        </div>`;
+    }).join("");
 
-    skins.forEach((skin, index) => {
-      const owned = unlocked.includes(index);
-      const button = document.createElement("button");
+    $("shopItems").querySelectorAll("[data-buy]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.buy);
+        const car = cars[i];
 
-      button.style.borderColor = skin.color;
-      button.textContent = owned
-        ? skin.name + " — OWNED"
-        : skin.name + " — " + skin.price + " COINS";
+        if (data.unlocked.includes(i) || data.coins < car.price) return;
 
-      button.addEventListener("click", () => {
-        if (owned) {
-          selected = index;
-          save();
-          renderShop();
-          return;
-        }
-
-        if (coins < skin.price) {
-          alert("Not enough coins!");
-          return;
-        }
-
-        coins -= skin.price;
-        unlocked.push(index);
-        selected = index;
+        data.coins -= car.price;
+        data.unlocked.push(i);
         save();
         renderShop();
       });
-
-      area.appendChild(button);
     });
   }
 
   function renderGarage() {
-    const area = $("garageItems");
-    area.innerHTML = "";
+    $("garageItems").innerHTML = data.unlocked.map(i => {
+      const car = cars[i];
+      return `
+        <div class="car-card">
+          <div class="car-art" style="color:${car.color}">${car.icon}</div>
+          <h3>${car.name}</h3>
+          <button data-select="${i}">
+            ${data.selected === i ? "SELECTED ✓" : "SELECT CAR"}
+          </button>
+        </div>`;
+    }).join("");
 
-    skins.forEach((skin, index) => {
-      if (!unlocked.includes(index)) return;
-
-      const button = document.createElement("button");
-      button.style.borderColor = skin.color;
-      button.textContent =
-        (selected === index ? "✓ " : "") + skin.name;
-
-      button.addEventListener("click", () => {
-        selected = index;
+    $("garageItems").querySelectorAll("[data-select]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        data.selected = Number(btn.dataset.select);
         save();
         renderGarage();
       });
-
-      area.appendChild(button);
     });
   }
 
-  // ---------------- PERSPECTIVE ROAD ----------------
+  function renderMissions() {
+    $("missionList").innerHTML = missions.map(m => {
+      const progress = Math.min(m.goal, m.progress());
+      const done = completedMissions.includes(m.id);
 
-  function roadWidth(t) {
-    return 105 + 275 * t;
+      return `
+        <div class="item-card">
+          <div style="flex:1">
+            <h3>${done ? "✅ " : "🎯 "}${m.title}</h3>
+            <p>${m.description}</p>
+            <p>${progress} / ${m.goal}</p>
+            <div class="progress">
+              <div style="width:${progress / m.goal * 100}%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="reward">+${m.reward} 🪙</div>
+            <button data-mission="${m.id}" ${done || progress < m.goal ? "disabled" : ""}>
+              ${done ? "DONE" : "CLAIM"}
+            </button>
+          </div>
+        </div>`;
+    }).join("");
+
+    $("missionList").querySelectorAll("[data-mission]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const m = missions.find(x => x.id === btn.dataset.mission);
+        if (!m || completedMissions.includes(m.id) || m.progress() < m.goal) return;
+
+        completedMissions.push(m.id);
+        data.coins += m.reward;
+        data.xp += 50;
+        data.completedMissions = completedMissions;
+        save();
+        renderMissions();
+        renderAchievements();
+      });
+    });
   }
 
-  function roadLeft(t) {
-    return W / 2 - roadWidth(t) / 2;
+  function renderAchievements() {
+    checkAchievements();
+
+    $("achievementList").innerHTML = achievements.map(a => {
+      const done = unlockedAchievements.includes(a.id);
+      return `
+        <div class="item-card">
+          <div>
+            <h3>${done ? "🏆 " : "🔒 "}${a.title}</h3>
+            <p>${a.description}</p>
+          </div>
+          <div class="reward">${done ? "UNLOCKED" : "LOCKED"}</div>
+        </div>`;
+    }).join("");
   }
 
-  function laneX(lane, t) {
-    return W / 2 + (lane - 1) * roadWidth(t) * 0.29;
+  function renderLeaderboard() {
+    const records = [...(data.records || [])]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
+
+    $("leaderboardList").innerHTML = records.length
+      ? records.map((r, i) => `
+        <div class="item-card">
+          <h3>${["🥇", "🥈", "🥉"][i] || "#" + (i + 1)} ${r.car}</h3>
+          <div class="reward">${r.score} pts</div>
+        </div>`).join("")
+      : '<div class="item-card"><p>No records yet. Start racing!</p></div>';
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  }
+
+  function renderDaily() {
+    const today = todayKey();
+    const claimed = data.lastDaily === today;
+    $("dailyTitle").textContent = claimed ? "Already claimed!" : "Your daily gift";
+    $("dailyDescription").textContent = claimed
+      ? "Come back tomorrow for another reward."
+      : "Claim 100 coins and 50 XP today!";
+    $("claimDailyBtn").disabled = claimed;
+    $("claimDailyBtn").textContent = claimed ? "CLAIMED ✓" : "CLAIM REWARD";
+  }
+
+  function claimDaily() {
+    if (data.lastDaily === todayKey()) return;
+
+    data.coins += 100;
+    data.xp += 50;
+    data.lastDaily = todayKey();
+    data.dailyStreak = (data.dailyStreak || 0) + 1;
+
+    save();
+    renderDaily();
+  }
+
+  // AUDIO
+
+  let audioContext = null;
+
+  function sound(frequency = 440, duration = .1, type = "sine") {
+    if (!data.music) return;
+
+    try {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === "suspended") audioContext.resume();
+
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      osc.type = type;
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(.07, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(
+        .001,
+        audioContext.currentTime + duration
+      );
+
+      osc.connect(gain);
+      gain.connect(audioContext.destination);
+      osc.start();
+      osc.stop(audioContext.currentTime + duration);
+    } catch {}
+  }
+
+  $("musicBtn").addEventListener("click", () => {
+    data.music = !data.music;
+    $("musicBtn").textContent = data.music ? "🔊 MUSIC: ON" : "🔇 MUSIC: OFF";
+    save();
+  });
+
+  // GAME
+
+  const canvas = $("game");
+  const ctx = canvas.getContext("2d");
+
+  let running = false;
+  let paused = false;
+  let animation = 0;
+  let lastTime = 0;
+  let score = 0;
+  let raceCoins = 0;
+  let speed = 1;
+  let roadOffset = 0;
+  let spawnTimer = 0;
+  let coinTimer = 0;
+  let nitro = 100;
+  let nitroActive = false;
+  let playerLane = 1;
+  let enemies = [];
+  let pickups = [];
+  let gameWidth = 360;
+  let gameHeight = 500;
+
+  const enemyColors = ["#ff405c", "#ffc400", "#b45cff", "#54ff9b", "#4b9dff"];
+
+  function resizeGame() {
+    const rect = canvas.getBoundingClientRect();
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
+    gameWidth = rect.width || 360;
+    gameHeight = rect.height || 500;
+
+    canvas.width = Math.floor(gameWidth * ratio);
+    canvas.height = Math.floor(gameHeight * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+
+  function roadEdges(y) {
+    const p = y / gameHeight;
+    const roadWidth = gameWidth * (.35 + .48 * p);
+    return {
+      left: gameWidth / 2 - roadWidth / 2,
+      right: gameWidth / 2 + roadWidth / 2,
+      width: roadWidth
+    };
+  }
+
+  function laneX(lane, y) {
+    const e = roadEdges(y);
+    return e.left + e.width * ((lane + .5) / 3);
   }
 
   function drawRoad() {
-    const horizon = 160;
-
-    const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#101e3b");
-    sky.addColorStop(0.28, "#283b50");
-    sky.addColorStop(1, "#111b20");
-
+    const sky = ctx.createLinearGradient(0, 0, 0, gameHeight);
+    sky.addColorStop(0, "#101a34");
+    sky.addColorStop(1, "#203b4b");
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, gameWidth, gameHeight);
 
-    // Distant city buildings
-    for (let i = 0; i < 16; i++) {
-      const x = i * 29 - 5;
-      const height = 30 + ((i * 37) % 80);
+    // Side scenery
+    ctx.fillStyle = "#132b27";
+    ctx.fillRect(0, gameHeight * .45, gameWidth, gameHeight * .55);
 
-      ctx.fillStyle = i % 2 ? "#17263a" : "#1d3046";
-      ctx.fillRect(x, horizon - height, 24, height);
+    // Road
+    const top = roadEdges(0);
+    const bottom = roadEdges(gameHeight);
 
-      for (let j = 0; j < 3; j++) {
-        ctx.fillStyle = "#ffdc7a55";
-        ctx.fillRect(x + 5 + j * 6, horizon - height + 12, 3, 5);
-      }
-    }
-
-    // Road surface
+    ctx.fillStyle = "#303744";
     ctx.beginPath();
-    ctx.moveTo(roadLeft(0), horizon);
-    ctx.lineTo(W - roadLeft(0), horizon);
-    ctx.lineTo(W - roadLeft(1), H);
-    ctx.lineTo(roadLeft(1), H);
+    ctx.moveTo(top.left, 0);
+    ctx.lineTo(top.right, 0);
+    ctx.lineTo(bottom.right, gameHeight);
+    ctx.lineTo(bottom.left, gameHeight);
     ctx.closePath();
-
-    const roadGradient = ctx.createLinearGradient(0, horizon, 0, H);
-    roadGradient.addColorStop(0, "#454b56");
-    roadGradient.addColorStop(1, "#171a22");
-    ctx.fillStyle = roadGradient;
     ctx.fill();
 
     // Road edges
-    ctx.strokeStyle = "#e4f8ff";
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#e8f2ff";
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(roadLeft(0), horizon);
-    ctx.lineTo(roadLeft(1), H);
-    ctx.moveTo(W - roadLeft(0), horizon);
-    ctx.lineTo(W - roadLeft(1), H);
+    ctx.moveTo(top.left, 0);
+    ctx.lineTo(bottom.left, gameHeight);
+    ctx.moveTo(top.right, 0);
+    ctx.lineTo(bottom.right, gameHeight);
     ctx.stroke();
-
-    // Red and white edge strips
-    for (let i = 0; i < 16; i++) {
-      const t1 = ((i / 16 + roadOffset / 650) % 1);
-      const t2 = Math.min(1, t1 + 0.035);
-      const y1 = horizon + t1 * (H - horizon);
-      const y2 = horizon + t2 * (H - horizon);
-
-      ctx.strokeStyle = i % 2 ? "#ffffff" : "#ff405b";
-      ctx.lineWidth = 3 + t1 * 5;
-      ctx.beginPath();
-      ctx.moveTo(roadLeft(t1), y1);
-      ctx.lineTo(roadLeft(t2), y2);
-      ctx.moveTo(W - roadLeft(t1), y1);
-      ctx.lineTo(W - roadLeft(t2), y2);
-      ctx.stroke();
-    }
 
     // Lane markings
     for (let lane = 1; lane <= 2; lane++) {
-      for (let i = 0; i < 13; i++) {
-        const t = ((i / 13 + roadOffset / 700) % 1);
-        const t2 = Math.min(1, t + 0.045);
-
-        const y1 = horizon + t * (H - horizon);
-        const y2 = horizon + t2 * (H - horizon);
-        const x1 = W / 2 + (lane - 1.5) * roadWidth(t) / 3;
-        const x2 = W / 2 + (lane - 1.5) * roadWidth(t2) / 3;
-
-        ctx.strokeStyle = "#ffffffbb";
-        ctx.lineWidth = 1 + t * 5;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const y = ((i * 65 + roadOffset) % (gameHeight + 65)) - 25;
+        const p = Math.max(0, y / gameHeight);
+        const e = roadEdges(y);
+        const x = e.left + e.width * lane / 3;
+        ctx.fillStyle = "#e7edf5";
+        ctx.globalAlpha = .45 + p * .55;
+        ctx.fillRect(x - 2, y, 4 + p * 2, 25 + p * 25);
       }
     }
+    ctx.globalAlpha = 1;
 
-    // Road glow
-    ctx.fillStyle = "#00dfff0c";
-    ctx.fillRect(0, horizon, W, H - horizon);
-  }
-
-  // ---------------- CAR DRAWING ----------------
-
-  function polygon(points, color) {
-    ctx.beginPath();
-    ctx.moveTo(points[0][0], points[0][1]);
-
-    for (let i = 1; i < points.length; i++) {
-      ctx.lineTo(points[i][0], points[i][1]);
+    // Neon roadside lights
+    for (let i = 0; i < 8; i++) {
+      const y = ((i * 90 + roadOffset * 1.4) % (gameHeight + 90)) - 30;
+      const e = roadEdges(y);
+      ctx.fillStyle = "#00eaff";
+      ctx.globalAlpha = .3 + y / gameHeight * .6;
+      ctx.fillRect(e.left - 7, y, 3, 13);
+      ctx.fillRect(e.right + 4, y, 3, 13);
     }
-
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
-  function drawCar(x, y, color, scale = 1) {
+  function drawCar(x, y, width, height, color, isPlayer = false) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(scale, scale);
 
     // Shadow
-    ctx.fillStyle = "#00000088";
+    ctx.fillStyle = "#0009";
     ctx.beginPath();
-    ctx.ellipse(0, 10, 35, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, height * .45, width * .65, height * .12, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Wheels
     ctx.fillStyle = "#080a10";
-    ctx.fillRect(-30, -20, 10, 36);
-    ctx.fillRect(20, -20, 10, 36);
+    ctx.fillRect(-width * .55, -height * .25, width * .2, height * .32);
+    ctx.fillRect(width * .35, -height * .25, width * .2, height * .32);
+    ctx.fillRect(-width * .55, height * .2, width * .2, height * .32);
+    ctx.fillRect(width * .35, height * .2, width * .2, height * .32);
 
-    // Body sides
-    polygon([
-      [-25, -39], [25, -39], [31, 18],
-      [20, 31], [-20, 31], [-31, 18]
-    ], "#090d16");
-
-    // Main body
-    const bodyGradient = ctx.createLinearGradient(-28, 0, 28, 0);
-    bodyGradient.addColorStop(0, "#ffffff44");
-    bodyGradient.addColorStop(0.2, color);
-    bodyGradient.addColorStop(0.8, color);
-    bodyGradient.addColorStop(1, "#00000088");
-
-    polygon([
-      [-24, -40], [24, -40], [27, 13],
-      [18, 29], [-18, 29], [-27, 13]
-    ], bodyGradient);
-
-    // Hood shine
-    polygon([
-      [-19, -35], [19, -35], [17, -10], [-17, -10]
-    ], "#ffffff22");
-
-    // Windshield
-    polygon([
-      [-17, -7], [17, -7], [14, 9], [-14, 9]
-    ], "#a9e8ff");
-
-    polygon([
-      [-15, -5], [0, -5], [0, 7], [-13, 7]
-    ], "#ffffff55");
-
-    // Roof
-    polygon([
-      [-14, 10], [14, 10], [18, 22], [-18, 22]
-    ], "#101827");
-
-    // Headlights
-    ctx.fillStyle = "#fff7b0";
-    ctx.shadowColor = "#fff0a0";
-    ctx.shadowBlur = 12;
-    ctx.fillRect(-19, -36, 9, 5);
-    ctx.fillRect(10, -36, 9, 5);
-    ctx.shadowBlur = 0;
-
-    // Rear lights
-    ctx.fillStyle = "#ff243c";
-    ctx.fillRect(-19, 25, 8, 4);
-    ctx.fillRect(11, 25, 8, 4);
-
-    // Spoiler
-    ctx.fillStyle = "#090d16";
-    ctx.fillRect(-24, -43, 48, 5);
-
-    ctx.restore();
-  }
-
-  function drawCoin(c) {
-    ctx.save();
-    ctx.translate(c.x, c.y);
-
-    ctx.shadowColor = "#ffd700";
-    ctx.shadowBlur = 15;
-
-    const gradient = ctx.createRadialGradient(-3, -4, 2, 0, 0, 17);
-    gradient.addColorStop(0, "#fff7ad");
-    gradient.addColorStop(0.5, "#ffd700");
-    gradient.addColorStop(1, "#b36b00");
-
-    ctx.fillStyle = gradient;
+    // Body
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2);
+    ctx.moveTo(-width * .4, height * .42);
+    ctx.lineTo(-width * .48, -height * .25);
+    ctx.quadraticCurveTo(-width * .4, -height * .5, 0, -height * .5);
+    ctx.quadraticCurveTo(width * .4, -height * .5, width * .48, -height * .25);
+    ctx.lineTo(width * .4, height * .42);
+    ctx.quadraticCurveTo(0, height * .55, -width * .4, height * .42);
     ctx.fill();
 
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#8a5400";
-    ctx.font = "bold 15px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("$", 0, 5);
+    // Windows
+    ctx.fillStyle = "#12253c";
+    ctx.beginPath();
+    ctx.moveTo(-width * .29, -height * .2);
+    ctx.lineTo(-width * .22, -height * .39);
+    ctx.lineTo(width * .22, -height * .39);
+    ctx.lineTo(width * .29, -height * .2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Windshield
+    ctx.fillStyle = "#294b68";
+    ctx.fillRect(-width * .28, -height * .13, width * .56, height * .12);
+
+    // Headlights
+    ctx.fillStyle = isPlayer ? "#fff6a5" : "#ffedbb";
+    ctx.fillRect(-width * .35, -height * .48, width * .2, height * .07);
+    ctx.fillRect(width * .15, -height * .48, width * .2, height * .07);
+
+    if (isPlayer) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
 
-  // ---------------- GAME ----------------
-
-  function startGame() {
-    cancelAnimationFrame(animationId);
-
-    getAudio();
-
-    playerX = 210;
-    enemies = [];
-    pickups = [];
-    score = 0;
-    speed = 4;
-    roadOffset = 0;
-    enemyTimer = 0;
-    coinTimer = 0;
-    lastTime = 0;
-    leftPressed = false;
-    rightPressed = false;
-    running = true;
-    paused = false;
-
-    $("pauseBtn").textContent = "Ⅱ";
-    showScreen($("gameScreen"));
-    startMusic();
-
-    animationId = requestAnimationFrame(gameLoop);
-  }
-
-  function spawnEnemy() {
-    const lane = Math.floor(Math.random() * 3);
-    enemies.push({
-      lane,
-      y: 175,
-      color: ["#ff354e", "#f5a623", "#9b65ff", "#e6edf7"][
-        Math.floor(Math.random() * 4)
-      ]
-    });
-  }
-
-  function spawnCoin() {
-    const lane = Math.floor(Math.random() * 3);
-    pickups.push({ lane, y: 175 });
-  }
-
-  function projectObject(lane, y) {
-    const t = Math.max(0, Math.min(1, (y - 160) / (H - 160)));
-    return {
-      x: laneX(lane, t),
-      scale: 0.25 + t * 0.85
-    };
-  }
-
-  function update(dt) {
-    const f = Math.min(dt / 16.67, 2);
-
-    if (leftPressed) playerX -= 5.5 * f;
-    if (rightPressed) playerX += 5.5 * f;
-
-    playerX = Math.max(75, Math.min(345, playerX));
-
-    score += f;
-    speed = 4 + Math.min(score / 350, 7);
-    roadOffset += speed * f * 4;
-
-    enemyTimer += dt;
-    coinTimer += dt;
-
-    if (enemyTimer > Math.max(500, 1250 - score * 1.3)) {
-      spawnEnemy();
-      enemyTimer = 0;
-    }
-
-    if (coinTimer > 1100) {
-      spawnCoin();
-      coinTimer = 0;
-    }
-
-    enemies.forEach(e => {
-      e.y += speed * f * 1.3;
-
-      const projected = projectObject(e.lane, e.y);
-
-      if (
-        e.y > 550 &&
-        e.y < 665 &&
-        Math.abs(projected.x - playerX) < 43
-      ) {
-        endGame();
-      }
-    });
-
-    pickups.forEach(c => {
-      c.y += speed * f * 1.3;
-
-      const projected = projectObject(c.lane, c.y);
-
-      if (
-        !c.collected &&
-        c.y > 550 &&
-        c.y < 665 &&
-        Math.abs(projected.x - playerX) < 38
-      ) {
-        c.collected = true;
-        coins += 10;
-        save();
-        playCoinSound();
-      }
-    });
-
-    enemies = enemies.filter(e => e.y < H + 100);
-    pickups = pickups.filter(c => c.y < H + 100 && !c.collected);
-
-    $("score").textContent = Math.floor(score);
-    $("coins").textContent = coins;
+  function drawCoin(x, y, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.shadowColor = "#ffcb28";
+    ctx.shadowBlur = 15;
+    ctx.fillStyle = "#ffd83d";
+    ctx.beginPath();
+    ctx.arc(0, 0, size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#a76600";
+    ctx.font = `bold ${size}px Arial`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("$", 0, 1);
+    ctx.restore();
   }
 
   function draw() {
     drawRoad();
 
-    // Draw traffic and coins
-    enemies.forEach(e => {
-      const p = projectObject(e.lane, e.y);
-      drawCar(p.x, e.y, e.color, p.scale);
+    pickups.forEach(item => {
+      const y = item.y;
+      const size = 5 + y / gameHeight * 9;
+      drawCoin(laneX(item.lane, y), y, size);
     });
 
-    pickups.forEach(c => {
-      const p = projectObject(c.lane, c.y);
-      drawCoin({ x: p.x, y: c.y });
+    enemies.forEach(enemy => {
+      const y = enemy.y;
+      const scale = .45 + y / gameHeight * .65;
+      drawCar(
+        laneX(enemy.lane, y),
+        y,
+        29 * scale,
+        55 * scale,
+        enemy.color
+      );
     });
 
-    // Player car
-    drawCar(playerX, 590, skins[selected].color, 1.08);
+    const car = cars[data.selected] || cars[0];
+    const playerY = gameHeight * .82;
+    drawCar(
+      laneX(playerLane, playerY),
+      playerY,
+      43,
+      78,
+      car.color,
+      true
+    );
 
-    // Speed lines
-    if (speed > 7) {
-      ctx.strokeStyle = "#ffffff35";
-      ctx.lineWidth = 2;
-
-      for (let i = 0; i < 8; i++) {
-        const x = (i * 61 + 20) % W;
-        const y = (i * 97 + roadOffset * 3) % H;
-
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x, y + 22);
-        ctx.stroke();
-      }
+    if (nitroActive) {
+      ctx.fillStyle = "#ff9d00";
+      ctx.globalAlpha = .7;
+      ctx.beginPath();
+      ctx.moveTo(laneX(playerLane, playerY) - 9, playerY + 37);
+      ctx.lineTo(laneX(playerLane, playerY), playerY + 75 + Math.random() * 15);
+      ctx.lineTo(laneX(playerLane, playerY) + 9, playerY + 37);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
+  }
+
+  function updateHUD() {
+    $("score").textContent = Math.floor(score);
+    $("coins").textContent = raceCoins;
+    $("nitroBar").style.width = nitro + "%";
+    $("nitroBtn").style.opacity = nitro > 0 ? "1" : ".45";
+  }
+
+  function moveLeft() {
+    if (!running || paused) return;
+    playerLane = Math.max(0, playerLane - 1);
+  }
+
+  function moveRight() {
+    if (!running || paused) return;
+    playerLane = Math.min(2, playerLane + 1);
+  }
+
+  function startGame() {
+    cancelAnimationFrame(animation);
+    resizeGame();
+
+    score = 0;
+    raceCoins = 0;
+    speed = 1;
+    roadOffset = 0;
+    spawnTimer = 0;
+    coinTimer = 0;
+    nitro = 100;
+    nitroActive = false;
+    playerLane = 1;
+    enemies = [];
+    pickups = [];
+    paused = false;
+    running = true;
+    lastTime = performance.now();
+
+    $("pauseOverlay").classList.add("hidden");
+    $("pauseBtn").textContent = "Ⅱ";
+    updateHUD();
+    showScreen("gameScreen");
+    animation = requestAnimationFrame(gameLoop);
+  }
+
+  function endGame() {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(animation);
+
+    const earnedCoins = raceCoins;
+    const earnedXP = Math.floor(score / 10) + 20;
+
+    data.coins += earnedCoins;
+    data.totalCoins += earnedCoins;
+    data.xp += earnedXP;
+    data.totalRaces += 1;
+    data.totalDistance += Math.floor(score);
+
+    const final = Math.floor(score);
+    data.best = Math.max(data.best, final);
+
+    data.records.push({
+      score: final,
+      car: cars[data.selected].name,
+      date: todayKey()
+    });
+
+    data.records.sort((a, b) => b.score - a.score);
+    data.records = data.records.slice(0, 10);
+
+    save();
+    checkAchievements();
+
+    $("finalScore").textContent = final;
+    $("finalCoins").textContent = earnedCoins;
+    $("xpEarned").textContent = "+" + earnedXP + " XP • LEVEL " + level();
+
+    renderMissions();
+    renderAchievements();
+    renderLeaderboard();
+    showScreen("gameOver");
   }
 
   function gameLoop(time) {
     if (!running || paused) return;
 
-    const dt = lastTime ? time - lastTime : 16.67;
+    const dt = Math.min((time - lastTime) / 16.67, 2);
     lastTime = time;
 
-    update(dt);
+    const boost = nitroActive && nitro > 0;
+    if (boost) {
+      nitro = Math.max(0, nitro - .7 * dt);
+    } else {
+      nitro = Math.min(100, nitro + .12 * dt);
+    }
 
-    if (!running) return;
+    const currentSpeed = (2.8 + Math.min(score / 180, 3)) * (boost ? 1.8 : 1);
 
+    roadOffset = (roadOffset + currentSpeed * 3 * dt) % 90;
+    score += currentSpeed * .45 * dt;
+    speed += .001 * dt;
+
+    spawnTimer += dt;
+    coinTimer += dt;
+
+    if (spawnTimer > Math.max(24, 65 - score / 60)) {
+      spawnTimer = 0;
+      const lane = Math.floor(Math.random() * 3);
+      enemies.push({
+        lane,
+        y: -60,
+        color: enemyColors[Math.floor(Math.random() * enemyColors.length)]
+      });
+    }
+
+    if (coinTimer > 38) {
+      coinTimer = 0;
+      pickups.push({
+        lane: Math.floor(Math.random() * 3),
+        y: -20
+      });
+    }
+
+    enemies.forEach(enemy => enemy.y += currentSpeed * 2.5 * dt);
+    pickups.forEach(item => item.y += currentSpeed * 2.5 * dt);
+
+    const playerY = gameHeight * .82;
+
+    enemies = enemies.filter(enemy => {
+      if (enemy.lane === playerLane && Math.abs(enemy.y - playerY) < 48) {
+        endGame();
+        return false;
+      }
+      return enemy.y < gameHeight + 80;
+    });
+
+    pickups = pickups.filter(item => {
+      if (item.lane === playerLane && Math.abs(item.y - playerY) < 45) {
+        raceCoins += 1;
+        sound(850, .08, "sine");
+        return false;
+      }
+      return item.y < gameHeight + 30;
+    });
+
+    updateHUD();
     draw();
-    animationId = requestAnimationFrame(gameLoop);
-  }
 
-  function endGame() {
-    if (!running) return;
-
-    running = false;
-    cancelAnimationFrame(animationId);
-    playCrashSound();
-
-    best = Math.max(best, Math.floor(score));
-    save();
-    stopMusic();
-
-    $("finalScore").textContent = Math.floor(score);
-    $("finalCoins").textContent = coins;
-
-    showScreen($("gameOver"));
+    if (running) animation = requestAnimationFrame(gameLoop);
   }
 
   function togglePause() {
     if (!running) return;
-
     paused = !paused;
+    $("pauseOverlay").classList.toggle("hidden", !paused);
+    $("pauseBtn").textContent = paused ? "▶" : "Ⅱ";
 
-    if (paused) {
-      cancelAnimationFrame(animationId);
-      $("pauseBtn").textContent = "▶";
-    } else {
-      $("pauseBtn").textContent = "Ⅱ";
-      lastTime = 0;
-      animationId = requestAnimationFrame(gameLoop);
+    if (!paused) {
+      lastTime = performance.now();
+      animation = requestAnimationFrame(gameLoop);
     }
   }
 
-  // ---------------- CONTROLS ----------------
-
-  function holdButton(id, direction) {
-    const button = $(id);
-
-    button.addEventListener("pointerdown", event => {
-      event.preventDefault();
-      if (direction === "left") leftPressed = true;
-      else rightPressed = true;
-    });
-
-    function release() {
-      if (direction === "left") leftPressed = false;
-      else rightPressed = false;
-    }
-
-    ["pointerup", "pointercancel", "pointerleave"].forEach(event => {
-      button.addEventListener(event, release);
-    });
-  }
-
-  holdButton("left", "left");
-  holdButton("right", "right");
-
-  document.addEventListener("keydown", event => {
-    if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
-      leftPressed = true;
-    }
-
-    if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
-      rightPressed = true;
-    }
-  });
-
-  document.addEventListener("keyup", event => {
-    if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
-      leftPressed = false;
-    }
-
-    if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
-      rightPressed = false;
-    }
-  });
-
-  // ---------------- BUTTONS ----------------
+  // BUTTONS
 
   $("playBtn").addEventListener("click", startGame);
+  $("retryBtn").addEventListener("click", startGame);
+
+  $("menuBtn").addEventListener("click", () => {
+    showScreen("menuScreen");
+    updateMenu();
+  });
 
   $("shopBtn").addEventListener("click", () => {
     renderShop();
-    showScreen($("shopScreen"));
+    showScreen("shopScreen");
   });
 
   $("garageBtn").addEventListener("click", () => {
     renderGarage();
-    showScreen($("garageScreen"));
+    showScreen("garageScreen");
   });
 
-  $("backShop").addEventListener("click", () => showScreen($("menuScreen")));
-  $("backGarage").addEventListener("click", () => showScreen($("menuScreen")));
-
-  $("retryBtn").addEventListener("click", startGame);
-  $("menuBtn").addEventListener("click", () => {
-    stopMusic();
-    showScreen($("menuScreen"));
+  $("dailyBtn").addEventListener("click", () => {
+    renderDaily();
+    showScreen("dailyScreen");
   });
+
+  $("missionsBtn").addEventListener("click", () => {
+    renderMissions();
+    showScreen("missionsScreen");
+  });
+
+  $("achievementsBtn").addEventListener("click", () => {
+    renderAchievements();
+    showScreen("achievementsScreen");
+  });
+
+  $("leaderboardBtn").addEventListener("click", () => {
+    renderLeaderboard();
+    showScreen("leaderboardScreen");
+  });
+
+  $("backShop").addEventListener("click", () => showScreen("menuScreen"));
+  $("backGarage").addEventListener("click", () => showScreen("menuScreen"));
+
+  document.querySelectorAll("[data-menu]").forEach(btn => {
+    btn.addEventListener("click", () => showScreen("menuScreen"));
+  });
+
+  $("claimDailyBtn").addEventListener("click", claimDaily);
 
   $("pauseBtn").addEventListener("click", togglePause);
-  $("musicBtn").addEventListener("click", toggleMusic);
+  $("resumeBtn").addEventListener("click", togglePause);
 
-  // ---------------- START ----------------
+  $("pauseMenuBtn").addEventListener("click", () => {
+    running = false;
+    paused = false;
+    cancelAnimationFrame(animation);
+    showScreen("menuScreen");
+  });
 
-  updateMenuStats();
-  showScreen($("menuScreen"));
+  $("left").addEventListener("pointerdown", e => {
+    e.preventDefault();
+    moveLeft();
+  });
+
+  $("right").addEventListener("pointerdown", e => {
+    e.preventDefault();
+    moveRight();
+  });
+
+  $("nitroBtn").addEventListener("pointerdown", e => {
+    e.preventDefault();
+    nitroActive = true;
+  });
+
+  ["pointerup", "pointercancel", "pointerleave"].forEach(eventName => {
+    $("nitroBtn").addEventListener(eventName, () => {
+      nitroActive = false;
+    });
+  });
+
+  window.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") moveLeft();
+    if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") moveRight();
+    if (e.key === " " && running) togglePause();
+    if (e.key === "Shift") nitroActive = true;
+  });
+
+  window.addEventListener("keyup", e => {
+    if (e.key === "Shift") nitroActive = false;
+  });
+
+  window.addEventListener("resize", () => {
+    if ($("gameScreen").classList.contains("active")) {
+      resizeGame();
+      draw();
+    }
+  });
+
+  // INITIAL SETUP
+
+  $("musicBtn").textContent = data.music ? "🔊 MUSIC: ON" : "🔇 MUSIC: OFF";
+  updateMenu();
+  renderDaily();
+  renderMissions();
+  renderAchievements();
+  renderLeaderboard();
+
 })();
