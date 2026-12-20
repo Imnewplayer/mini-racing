@@ -1,0 +1,20 @@
+{
+  "id": "/mini-racing/",
+  "name": "MINI CAR RACING",
+  "short_name": "Mini Racing",
+  "description": "Mini Car Racing - Created by 425",
+  "start_url": "/mini-racing/",
+  "scope": "/mini-racing/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080b16",
+  "theme_color": "#080b16",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
