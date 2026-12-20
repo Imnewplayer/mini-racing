@@ -1,47 +1,65 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mini Racing</title>
+  <meta name="theme-color" content="#070b16">
+  <title>Mini Racing 3D</title>
   <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
+  <main>
+    <section id="menuScreen" class="screen">
+      <div class="logo">MINI <span>RACING</span></div>
+      <p class="subtitle">3D STREET RACING</p>
+      <div class="menu-car">🏎️</div>
+      <div class="menu-stats">
+        <span>🪙 <b id="menuCoins">0</b></span>
+        <span>🏆 BEST <b id="menuBest">0</b></span>
+      </div>
+      <button id="playBtn" class="primary">START RACE</button>
+      <button id="shopBtn">🛒 CAR SHOP</button>
+      <button id="garageBtn">🚘 GARAGE</button>
+      <button id="musicBtn">🎵 MUSIC: ON</button>
+      <p class="small">Use the buttons to steer your car</p>
+    </section>
 
-  <div id="menuScreen" class="screen">
-    <h1>🏎️ MINI RACING</h1>
-    <button id="playBtn">PLAY</button>
-    <button id="shopBtn">SHOP</button>
-    <button id="garageBtn">GARAGE</button>
-  </div>
+    <section id="gameScreen" class="screen hidden">
+      <div class="game-top">
+        <div>🏆 <span id="score">0</span></div>
+        <div>🪙 <span id="coins">0</span></div>
+        <button id="pauseBtn" class="small-btn">Ⅱ</button>
+      </div>
+      <canvas id="game" width="420" height="720"></canvas>
+      <div class="controls">
+        <button id="left" aria-label="Move left">◀</button>
+        <button id="right" aria-label="Move right">▶</button>
+      </div>
+    </section>
 
-  <div id="gameScreen" class="screen hidden">
-    <canvas id="game" width="400" height="600"></canvas>
+    <section id="shopScreen" class="screen hidden">
+      <h1>CAR SHOP</h1>
+      <p class="balance">🪙 Coins: <b id="shopCoins">0</b></p>
+      <div id="shopItems" class="items"></div>
+      <button id="backShop">← BACK</button>
+    </section>
 
-    <div class="controls">
-      <button id="left">⬅️</button>
-      <button id="right">➡️</button>
-    </div>
-  </div>
+    <section id="garageScreen" class="screen hidden">
+      <h1>YOUR GARAGE</h1>
+      <p class="balance">Choose your car</p>
+      <div id="garageItems" class="items"></div>
+      <button id="backGarage">← BACK</button>
+    </section>
 
-  <div id="shopScreen" class="screen hidden">
-    <h2>SHOP</h2>
-    <div id="shopItems"></div>
-    <button id="backShop">BACK</button>
-  </div>
-
-  <div id="garageScreen" class="screen hidden">
-    <h2>GARAGE</h2>
-    <div id="garageItems"></div>
-    <button id="backGarage">BACK</button>
-  </div>
-
-  <div id="gameOver" class="screen hidden">
-    <h2>GAME OVER</h2>
-    <button id="retryBtn">RETRY</button>
-    <button id="menuBtn">MENU</button>
-  </div>
-
-  <script src="script.js"></script>
+    <section id="gameOver" class="screen hidden">
+      <h1>RACE OVER</h1>
+      <div class="result">🏆 Score: <b id="finalScore">0</b></div>
+      <div class="result">🪙 Coins: <b id="finalCoins">0</b></div>
+      <button id="retryBtn" class="primary">RACE AGAIN</button>
+      <button id="menuBtn">MAIN MENU</button>
+    </section>
+  </main>
 </body>
 </html>
